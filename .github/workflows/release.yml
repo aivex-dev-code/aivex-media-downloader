@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: PyInstaller kur
+        run: pip install pyinstaller
+
+      - name: Exe oluştur
+        run: pyinstaller --onefile --windowed --name AivexMediaDownloader app.py
+
+      - name: yt-dlp indir
+        shell: bash
+        run: curl -L -o dist/yt-dlp.exe https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe
+
+      - name: ffmpeg kur
+        uses: FedericoCarboni/setup-ffmpeg@v3
+
+      - name: ffmpeg'i dist klasörüne kopyala
+        shell: pwsh
+        run: Copy-Item (Get-Command ffmpeg).Source dist\ffmpeg.exe
+
+      - name: Zip oluştur
+        shell: pwsh
+        run: |
+          Copy-Item README.md, README.tr.md, LICENSE dist\
+          Compress-Archive -Path dist\* -DestinationPath AivexMediaDownloader-windows.zip
+
+      - name: Release yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          files: AivexMediaDownloader-windows.zip
+          generate_release_notes: true
